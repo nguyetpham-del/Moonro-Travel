@@ -1,0 +1,6 @@
+{
+  "name": "Moonro Travel",
+  "description": "Khám phá hành trình khắp Việt Nam cùng moonrotravel.com: đặt tour trọn gói, khách sạn nghỉ dưỡng chọn lọc và chia sẻ kinh nghiệm du lịch từ cộng đồng.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

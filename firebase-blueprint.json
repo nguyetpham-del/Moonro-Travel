@@ -1,0 +1,271 @@
+{
+  "entities": {
+    "Booking": {
+      "title": "Booking",
+      "description": "Tour or hotel reservation record belonging to an authenticated Moonro Travel user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "bookingCode": {
+          "type": "string",
+          "pattern": "^MR-[A-Z0-9]{6}$",
+          "maxLength": 12
+        },
+        "itemType": {
+          "type": "string",
+          "enum": ["tour", "hotel", "restaurant"]
+        },
+        "itemId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "itemTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "startDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "endDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "guests": {
+          "type": "integer",
+          "description": "Number of travelers or guests (1 to 20)."
+        },
+        "rooms": {
+          "type": "integer",
+          "description": "Number of hotel rooms (0 for tour, 1 to 10 for hotel)."
+        },
+        "roomType": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "nights": {
+          "type": "integer",
+          "description": "Number of nights stayed (0 for tour, 1 to 30 for hotel)."
+        },
+        "unitPrice": {
+          "type": "integer",
+          "description": "Base price in VND."
+        },
+        "totalPrice": {
+          "type": "integer",
+          "description": "Total booking amount in VND."
+        },
+        "travelerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "travelerPhone": {
+          "type": "string",
+          "pattern": "^[0-9+\\-\\s]{8,18}$",
+          "maxLength": 18
+        },
+        "travelerNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "bookingCode",
+        "itemType",
+        "itemId",
+        "itemTitle",
+        "destination",
+        "startDate",
+        "guests",
+        "totalPrice",
+        "travelerName",
+        "travelerPhone",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TravelStory": {
+      "title": "TravelStory",
+      "description": "Community-shared travel experience article on Moonro Travel.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "authorId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 140
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Lịch trình", "Ẩm thực", "Lưu trú", "Tiết kiệm", "Cẩm nang"]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 320
+        },
+        "content": {
+          "type": "string",
+          "minLength": 40,
+          "maxLength": 8000
+        },
+        "tripCostVnd": {
+          "type": "integer",
+          "description": "Optional estimated trip cost in VND."
+        },
+        "readTimeMinutes": {
+          "type": "integer",
+          "description": "Estimated read time in minutes (1 to 30)."
+        },
+        "imageKey": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$",
+          "maxLength": 40
+        },
+        "likesCount": {
+          "type": "integer"
+        },
+        "commentsCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "title",
+        "destination",
+        "category",
+        "summary",
+        "content",
+        "readTimeMinutes",
+        "imageKey",
+        "likesCount",
+        "commentsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoryComment": {
+      "title": "StoryComment",
+      "description": "Reader comment nested under a TravelStory document.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "body": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 800
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["authorId", "authorName", "body", "createdAt"]
+    },
+    "StoryLike": {
+      "title": "StoryLike",
+      "description": "Per-user like marker nested under a TravelStory document to prevent duplicate likes.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Private tour and hotel booking records containing traveler PII; accessible strictly by ownerId."
+    },
+    "/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/TravelStory" },
+      "description": "Publicly readable community travel experience articles; mutable only by authorId with atomic counter updates."
+    },
+    "/stories/{storyId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/StoryComment" },
+      "description": "Comments belonging to a TravelStory document; publicly readable, created atomically with commentsCount."
+    },
+    "/stories/{storyId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/StoryLike" },
+      "description": "Per-user like flag preventing duplicate likes; created/deleted atomically with likesCount."
+    }
+  }
+}

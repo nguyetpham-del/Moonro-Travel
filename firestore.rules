@@ -1,0 +1,261 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isStringBetween(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isIntBetween(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'ownerId', 'bookingCode', 'itemType', 'itemId', 'itemTitle',
+          'destination', 'startDate', 'guests', 'totalPrice',
+          'travelerName', 'travelerPhone', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'bookingCode', 'itemType', 'itemId', 'itemTitle',
+          'destination', 'startDate', 'endDate', 'guests', 'rooms', 'roomType',
+          'nights', 'unitPrice', 'totalPrice', 'travelerName', 'travelerPhone',
+          'travelerNote', 'status', 'createdAt', 'updatedAt'
+        ])
+        && (!('id' in data) || isValidId(data.id))
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isStringBetween(data.bookingCode, 9, 12)
+        && data.bookingCode.matches('^MR-[A-Z0-9]{6}$')
+        && (data.itemType == 'tour' || data.itemType == 'hotel' || data.itemType == 'restaurant')
+        && isValidId(data.itemId)
+        && isStringBetween(data.itemTitle, 2, 160)
+        && isStringBetween(data.destination, 2, 80)
+        && isValidDateString(data.startDate)
+        && (!('endDate' in data) || data.endDate == '' || isValidDateString(data.endDate))
+        && isIntBetween(data.guests, 1, 20)
+        && (!('rooms' in data) || isIntBetween(data.rooms, 0, 10))
+        && isOptionalString(data, 'roomType', 80)
+        && (!('nights' in data) || isIntBetween(data.nights, 0, 30))
+        && (!('unitPrice' in data) || isIntBetween(data.unitPrice, 0, 500000000))
+        && isIntBetween(data.totalPrice, 0, 2000000000)
+        && isStringBetween(data.travelerName, 2, 100)
+        && isStringBetween(data.travelerPhone, 8, 18)
+        && data.travelerPhone.matches('^[0-9+\\-\\s]{8,18}$')
+        && isOptionalString(data, 'travelerNote', 500)
+        && (data.status == 'confirmed' || data.status == 'cancelled')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStory(data) {
+      return data.keys().hasAll([
+          'authorId', 'authorName', 'title', 'destination', 'category',
+          'summary', 'content', 'readTimeMinutes', 'imageKey',
+          'likesCount', 'commentsCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'authorId', 'authorName', 'title', 'destination', 'category',
+          'summary', 'content', 'tripCostVnd', 'readTimeMinutes', 'imageKey',
+          'likesCount', 'commentsCount', 'createdAt', 'updatedAt'
+        ])
+        && (!('id' in data) || isValidId(data.id))
+        && isValidId(data.authorId)
+        && isStringBetween(data.authorName, 2, 80)
+        && isStringBetween(data.title, 8, 140)
+        && isStringBetween(data.destination, 2, 80)
+        && data.category in ['Lịch trình', 'Ẩm thực', 'Lưu trú', 'Tiết kiệm', 'Cẩm nang']
+        && isStringBetween(data.summary, 15, 320)
+        && isStringBetween(data.content, 40, 8000)
+        && (!('tripCostVnd' in data) || isIntBetween(data.tripCostVnd, 0, 500000000))
+        && isIntBetween(data.readTimeMinutes, 1, 30)
+        && isStringBetween(data.imageKey, 2, 40)
+        && data.imageKey.matches('^[a-z0-9_]+$')
+        && isIntBetween(data.likesCount, 0, 1000000)
+        && isIntBetween(data.commentsCount, 0, 1000000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['authorId', 'authorName', 'body', 'createdAt'])
+        && data.keys().hasOnly(['authorId', 'authorName', 'body', 'createdAt'])
+        && isValidId(data.authorId)
+        && data.authorId == request.auth.uid
+        && isStringBetween(data.authorName, 2, 80)
+        && isStringBetween(data.body, 2, 800)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLike(data, userId) {
+      return data.keys().hasAll(['userId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'createdAt'])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    // --- Bookings Collection (PII-isolated, owner-only) ---
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn() && isValidId(bookingId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().status == 'confirmed'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && existing().ownerId == request.auth.uid
+        && existing().status == 'confirmed'
+        && incoming().ownerId == existing().ownerId
+        && incoming().bookingCode == existing().bookingCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().status == 'cancelled'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // --- Travel Stories Collection (public read, author/counter guarded write) ---
+    match /stories/{storyId} {
+      allow get: if isValidId(storyId);
+      allow list: if resource.data.likesCount >= 0;
+
+      allow create: if isVerifiedUser()
+        && isValidId(storyId)
+        && isValidStory(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().likesCount == 0
+        && incoming().commentsCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(storyId)
+        && isValidStory(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Author edits story metadata/body
+          (existing().authorId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'destination', 'category', 'summary', 'content',
+              'tripCostVnd', 'readTimeMinutes', 'imageKey', 'updatedAt'
+            ]))
+          ||
+          // Action 2: Authenticated user atomically increments/decrements likesCount by 1
+          (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+            && (
+              (incoming().likesCount == existing().likesCount + 1
+                && !exists(/databases/$(database)/documents/stories/$(storyId)/likes/$(request.auth.uid))
+                && existsAfter(/databases/$(database)/documents/stories/$(storyId)/likes/$(request.auth.uid)))
+              ||
+              (incoming().likesCount == existing().likesCount - 1
+                && exists(/databases/$(database)/documents/stories/$(storyId)/likes/$(request.auth.uid))
+                && !existsAfter(/databases/$(database)/documents/stories/$(storyId)/likes/$(request.auth.uid)))
+            ))
+          ||
+          // Action 3: Authenticated user atomically increments commentsCount by 1
+          (incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt'])
+            && incoming().commentsCount == existing().commentsCount + 1)
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(storyId)
+        && existing().authorId == request.auth.uid;
+
+      // Comments Subcollection
+      match /comments/{commentId} {
+        allow get: if isValidId(storyId) && isValidId(commentId);
+        allow list: if resource.data.authorId != '';
+
+        allow create: if isVerifiedUser()
+          && isValidId(storyId)
+          && isValidId(commentId)
+          && isValidComment(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/stories/$(storyId))
+          && getAfter(/databases/$(database)/documents/stories/$(storyId)).data.commentsCount
+             == get(/databases/$(database)/documents/stories/$(storyId)).data.commentsCount + 1;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(storyId)
+          && isValidId(commentId)
+          && existing().authorId == request.auth.uid;
+
+        allow update: if false;
+      }
+
+      // Likes Subcollection (one document per user ID)
+      match /likes/{userId} {
+        allow get: if isValidId(storyId) && isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+        allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(storyId)
+          && isValidId(userId)
+          && userId == request.auth.uid
+          && isValidLike(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/stories/$(storyId))
+          && getAfter(/databases/$(database)/documents/stories/$(storyId)).data.likesCount
+             == get(/databases/$(database)/documents/stories/$(storyId)).data.likesCount + 1;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(storyId)
+          && isValidId(userId)
+          && userId == request.auth.uid
+          && existing().userId == request.auth.uid
+          && exists(/databases/$(database)/documents/stories/$(storyId))
+          && getAfter(/databases/$(database)/documents/stories/$(storyId)).data.likesCount
+             == get(/databases/$(database)/documents/stories/$(storyId)).data.likesCount - 1;
+
+        allow update: if false;
+      }
+    }
+  }
+}
